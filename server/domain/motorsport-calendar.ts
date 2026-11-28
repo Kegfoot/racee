@@ -19,6 +19,8 @@ export const MotorsportSeasonSchema = z.object({
   endDate: z.string().regex(DAY),
   /** When the admins released this season's finale (their half of the two-key release). Null = not yet. */
   finaleReleasedAt: z.string().nullable().default(null),
+  /** Drivers active this season (the only ones offered in new picks). Empty = every driver. */
+  racerIds: z.array(z.string().uuid()).default([]),
 });
 export type MotorsportSeason = z.infer<typeof MotorsportSeasonSchema>;
 
@@ -81,7 +83,7 @@ export class MotorsportCalendar {
   upsert(season: z.input<typeof MotorsportSeasonSchema>): MotorsportSeason {
     // Editing a season's name or dates never un-releases its finale.
     const existing = this.find(String(season.seasonId));
-    const parsed = MotorsportSeasonSchema.parse({ ...season, finaleReleasedAt: season.finaleReleasedAt ?? existing?.finaleReleasedAt ?? null });
+    const parsed = MotorsportSeasonSchema.parse({ ...season, finaleReleasedAt: season.finaleReleasedAt ?? existing?.finaleReleasedAt ?? null, racerIds: season.racerIds ?? existing?.racerIds ?? [] });
     if (parsed.endDate < parsed.startDate) throw new InvariantViolationError("The season has to end after it starts");
     const others = this._seasons.filter(s => s.seasonId !== parsed.seasonId);
     const clash = others.find(s => s.startDate <= parsed.endDate && parsed.startDate <= s.endDate);
@@ -98,6 +100,14 @@ export class MotorsportCalendar {
     const season = this.find(seasonId);
     if (!season) throw new InvariantViolationError("That season doesn't exist");
     this._seasons = this._seasons.map(s => (s.seasonId === seasonId ? { ...s, finaleReleasedAt: at } : s));
+  }
+
+  /** Which drivers are active this season (empty = all of them). */
+  setRacerIds(seasonId: string, racerIds: string[]): void {
+    const season = this.find(seasonId);
+    if (!season) throw new InvariantViolationError("That season doesn't exist");
+    const ids = [...new Set(racerIds)];
+    this._seasons = this._seasons.map(s => (s.seasonId === seasonId ? { ...s, racerIds: ids } : s));
   }
 
   remove(seasonId: string): void {

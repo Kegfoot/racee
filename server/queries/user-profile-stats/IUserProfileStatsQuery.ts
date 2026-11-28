@@ -56,6 +56,8 @@ export type UserProfileStatsResult = {
   player: PlayerIdentityDTO;
   summary: PlayerSummaryDTO;
   propAccuracy: PropAccuracyDTO[];
+  /** Your own season-long prop bet accuracy (only on your own page; null when you have no graded season picks). */
+  seasonBets: { answered: number; correct: number; accuracy: number } | null;
   trendLine: TrendPointDTO[];
   pickFeed: RacePickEntryDTO[];
   racersById: Record<string, RacerDTO>;

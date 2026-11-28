@@ -3,6 +3,8 @@ import { authed, adminOnly } from "@/server/rpc/procedures";
 import { MotorsportSchema } from "@/lib/schemas";
 import { BlobMotorsportRepository } from "@/server/repositories/motorsport/BlobMotorsportRepository";
 import { BlobMotorsportsQuery } from "@/server/queries/motorsports/BlobMotorsportsQuery";
+import { SetSeasonRacersCommand } from "@/server/commands/set-season-racers/SetSeasonRacersCommand";
+import { BlobRacerRepository } from "@/server/repositories/racer/BlobRacerRepository";
 import { BlobMotorsportCalendarRepository } from "@/server/repositories/motorsport-calendar/BlobMotorsportCalendarRepository";
 import { BlobRaceRepository } from "@/server/repositories/race/BlobRaceRepository";
 import { BlobLeagueRepository } from "@/server/repositories/league/BlobLeagueRepository";
@@ -18,6 +20,7 @@ const raceRepo = new BlobRaceRepository();
 const leagueRepo = new BlobLeagueRepository();
 const calendarQuery = new MotorsportCalendarQuery(calendarRepo, raceRepo, leagueRepo);
 const saveSeasonCommand = new SaveMotorsportSeasonCommand(calendarRepo, raceRepo, leagueRepo);
+const setSeasonRacersCommand = new SetSeasonRacersCommand(calendarRepo, new BlobRacerRepository());
 const deleteSeasonCommand = new DeleteMotorsportSeasonCommand(calendarRepo, raceRepo, leagueRepo);
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -28,6 +31,7 @@ const SeasonDTOSchema = z.object({
   endDate: z.string(),
   raceCount: z.number(),
   leagueCount: z.number(),
+  racerIds: z.array(z.string()),
 });
 
 export const motorsportsRouter = {
@@ -59,6 +63,15 @@ export const motorsportsRouter = {
     .output(z.object({ ok: z.literal(true) }))
     .handler(async ({ input }) => {
       await saveSeasonCommand.execute(input);
+      return { ok: true as const };
+    }),
+
+  /** Chooses which drivers are active in a season (none ticked = every driver). Site-admin only. */
+  setSeasonRacers: adminOnly
+    .input(z.object({ motorsportId: z.string().uuid(), seasonId: z.string().uuid(), racerIds: z.array(z.string().uuid()).max(200) }))
+    .output(z.object({ ok: z.literal(true) }))
+    .handler(async ({ input }) => {
+      await setSeasonRacersCommand.execute(input);
       return { ok: true as const };
     }),
 

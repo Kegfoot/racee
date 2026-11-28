@@ -8,7 +8,7 @@ import type { SeasonRecord } from "@/server/domain/league-history";
 export type FinaleAwardWinner = { id: string; name: string; value: string };
 
 export type FinaleAward = {
-  id: "highScore" | "mostMedals" | "highestAverage" | "consistent" | "propWizard" | "traveler" | "hotStreak";
+  id: "highScore" | "mostMedals" | "highestAverage" | "consistent" | "propWizard" | "seasonBets" | "traveler" | "hotStreak";
   title: string;
   blurb: string;
   winners: FinaleAwardWinner[];
@@ -148,6 +148,23 @@ export function propWizard(record: SeasonRecord, accuracy: ReadonlyMap<string, P
   };
 }
 
+/** Season-long prop champion: the most season-long prop bets right (needs at least one). Ties share it. */
+export function seasonBetsChampion(record: SeasonRecord, results: ReadonlyMap<string, PropAccuracy>): FinaleAward | null {
+  const names = new Map(withUserId(record.players).map((p) => [p.userId, p.name]));
+  const rows = [...results].filter(([id]) => names.has(id)).map(([id, r]) => ({ id, ...r }));
+  const best = Math.max(0, ...rows.map((r) => r.correct));
+  if (best <= 0) return null;
+  const winners = rows.filter((r) => r.correct === best);
+  return {
+    id: "seasonBets",
+    title: "Season-Long Prop Champion",
+    blurb: "Got the most season-long prop bets right",
+    winners: winners
+      .slice(0, MAX_WINNERS)
+      .map((r) => ({ id: r.id, name: names.get(r.id) ?? "Unknown player", value: `${r.correct} of ${r.total} right` })),
+  };
+}
+
 /** The Traveler: moved around the standings the most, race after race. */
 export function traveler(record: SeasonRecord): FinaleAward | null {
   const players = withUserId(record.players).filter((p) => Object.keys(p.raceScores).length > 0);
@@ -203,8 +220,8 @@ export function hotStreak(record: SeasonRecord): FinaleAward | null {
   };
 }
 
-export function computeFinaleAwards(record: SeasonRecord, accuracy: ReadonlyMap<string, PropAccuracy>): FinaleAward[] {
-  return [highestScoredRace(record), mostMedals(record), highestAverage(record), mostConsistent(record), propWizard(record, accuracy), traveler(record), hotStreak(record)].filter(
+export function computeFinaleAwards(record: SeasonRecord, accuracy: ReadonlyMap<string, PropAccuracy>, seasonBets: ReadonlyMap<string, PropAccuracy> = new Map()): FinaleAward[] {
+  return [highestScoredRace(record), mostMedals(record), highestAverage(record), mostConsistent(record), propWizard(record, accuracy), seasonBetsChampion(record, seasonBets), traveler(record), hotStreak(record)].filter(
     (a): a is FinaleAward => a !== null,
   );
 }

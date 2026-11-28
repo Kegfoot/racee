@@ -6,6 +6,8 @@ export type MotorsportSeasonDTO = {
   raceCount: number;
   /** Leagues racing this season right now. */
   leagueCount: number;
+  /** Drivers active this season (empty = every driver). */
+  racerIds: string[];
 };
 
 export type MotorsportCalendarResult = {

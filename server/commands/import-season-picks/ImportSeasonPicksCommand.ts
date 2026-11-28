@@ -26,6 +26,7 @@ export class ImportSeasonPicksCommand implements IImportSeasonPicksCommand {
     if (!props || !props.enabled) throw new InvariantViolationError("This league isn't playing season bets");
 
     const [members, racers] = await Promise.all([this.users.findByIds([...league.memberIds]), this.racers.findAll()]);
+    // Loaded picks may name any driver in the motorsport (the active-driver list only limits what players can choose).
     const grid = racers.filter((r) => r.motorsportId === league.motorsportId);
     const plan = planPicksImport({
       rows: payload.rows,

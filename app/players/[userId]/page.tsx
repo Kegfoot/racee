@@ -94,6 +94,19 @@ export default function PlayerProfilePage() {
         {shelfQuery.data && <TrophyShelf leagues={shelfQuery.data.leagues} leagueId={leagueId} />}
         <StatStrip summary={data.summary} propAccuracy={data.propAccuracy} />
         <PropAccuracyBars propAccuracy={data.propAccuracy} />
+        {data.seasonBets && (
+          <div>
+            <p className="text-xs font-mono tracking-widest uppercase text-muted-foreground mb-3">Season-Long Prop Bets</p>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-mono uppercase tracking-wide text-muted-foreground">Accuracy so far</span>
+              <span className="text-sm font-heading font-bold text-foreground tabular-nums">{(data.seasonBets.accuracy * 100).toFixed(1)}%</span>
+            </div>
+            <div className="bg-subtle rounded-full h-1.5 w-full">
+              <div className="bg-primary rounded-full h-1.5" style={{ width: `${(data.seasonBets.accuracy * 100).toFixed(1)}%` }} />
+            </div>
+            <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{data.seasonBets.correct} / {data.seasonBets.answered}</p>
+          </div>
+        )}
         <PickFeed pickFeed={data.pickFeed} racersById={data.racersById} />
       </div>
     </PageShell>

@@ -139,7 +139,7 @@ const FinaleSchema = z.object({
   medals: z.object({ players: z.array(FinaleMedalRowSchema), teams: z.array(FinaleMedalRowSchema) }),
   awards: z.array(
     z.object({
-      id: z.enum(["highScore", "mostMedals", "highestAverage", "consistent", "propWizard", "traveler", "hotStreak"]),
+      id: z.enum(["highScore", "mostMedals", "highestAverage", "consistent", "propWizard", "seasonBets", "traveler", "hotStreak"]),
       title: z.string(),
       blurb: z.string(),
       winners: z.array(z.object({ id: z.string(), name: z.string(), value: z.string() })),

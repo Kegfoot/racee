@@ -67,11 +67,14 @@ type Props = {
   motorsportId: string;
   races: Race[];
   racers: Racer[];
+  /** The admin seasons, for each one's active-driver list. */
+  seasons?: { startDate: string; endDate: string; label: string; racerIds: string[] }[];
   onError: (msg: string) => void;
 };
 
-export function RacesSection({ motorsportId, races, racers, onError }: Props) {
+export function RacesSection({ motorsportId, races, racers, seasons = [], onError }: Props) {
   const queryClient = useQueryClient();
+  const [showAllDrivers, setShowAllDrivers] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editor, setEditor] = useState<Editor>(EMPTY_EDITOR);
   const [gridEditorOpen, setGridEditorOpen] = useState(false);
@@ -89,6 +92,10 @@ export function RacesSection({ motorsportId, races, racers, onError }: Props) {
   const busy =
     createMutation.isPending || updateMutation.isPending || deleteMutation.isPending || setGridMutation.isPending;
   const racersById = Object.fromEntries(racers.map((r) => [r.id, r]));
+  // The starting grid only offers the season's active drivers (when the admins set a list), plus anyone already on this grid.
+  const editorSeason = seasons.find((s) => s.startDate <= editor.date && editor.date <= s.endDate) ?? null;
+  const activeIds = editorSeason && editorSeason.racerIds.length > 0 ? new Set(editorSeason.racerIds) : null;
+  const offered = showAllDrivers || !activeIds ? racers : racers.filter((r) => activeIds.has(r.id) || editor.startingGrid.includes(r.id));
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -347,15 +354,21 @@ export function RacesSection({ motorsportId, races, racers, onError }: Props) {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    const allSelected = racers.every((r) => editor.startingGrid.includes(r.id));
-                    setEditor({ ...editor, startingGrid: allSelected ? [] : racers.map((r) => r.id) });
+                    const allSelected = offered.every((r) => editor.startingGrid.includes(r.id));
+                    setEditor({ ...editor, startingGrid: allSelected ? [] : offered.map((r) => r.id) });
                   }}
                 >
-                  {racers.every((r) => editor.startingGrid.includes(r.id)) ? "Deselect all" : "Select all"}
+                  {offered.every((r) => editor.startingGrid.includes(r.id)) ? "Deselect all" : "Select all"}
                 </Button>
               </div>
+              {activeIds && editorSeason && (
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <input type="checkbox" checked={showAllDrivers} onChange={(e) => setShowAllDrivers(e.target.checked)} />
+                  Only the {editorSeason.label} season&apos;s active drivers are shown. Tick to show every driver.
+                </label>
+              )}
               <ul className="space-y-1 max-h-48 overflow-y-auto">
-                {racers.map((racer) => (
+                {offered.map((racer) => (
                   <li key={racer.id} className="flex items-center gap-2">
                     <input
                       type="checkbox"

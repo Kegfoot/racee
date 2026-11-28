@@ -12,6 +12,7 @@ import type {
 import { NotFoundError } from "@/server/domain/errors";
 import { assertLeagueMember } from "@/server/roles/league";
 import { buildSeasonRecord, seasonParticipantIds } from "@/server/services/season-record";
+import { gradeSeasonProps } from "@/server/services/season-props";
 import { computeFinaleAwards, type PropAccuracy } from "@/server/services/season-finale";
 import { loadSeasonBonus } from "@/server/queries/shared/season-bonus";
 import { loadFinaleGate } from "@/server/queries/shared/finale-gate";
@@ -76,6 +77,16 @@ export class LeagueFinaleQuery implements ILeagueFinaleQuery {
     const users = await this.users.findByIds(seasonParticipantIds(standings, teams));
     const namesById = new Map(users.map((u) => [u.userId, u.name]));
     const bonus = await loadSeasonBonus({ props: this.seasonProps, libraries: this.seasonQuestions }, league, teams, seasonRaces);
+    // Who got the most season-long prop bets right (graded against the answers, whether or not the points count yet).
+    const seasonBetResults = new Map<string, { correct: number; total: number }>();
+    const storedProps = await this.seasonProps.find(league.leagueId, league.seasonKey);
+    if (storedProps && storedProps.enabled) {
+      const lib = await this.seasonQuestions.findByMotorsport(league.motorsportId);
+      for (const [userId, r] of gradeSeasonProps(storedProps, lib.questions).players) {
+        const graded = Object.values(r.byQuestion).filter((v) => v !== null);
+        seasonBetResults.set(userId, { correct: graded.filter((v) => v === true).length, total: graded.length });
+      }
+    }
     const label = league.displaySeasonLabel(seasonRaces, now.slice(0, 4));
     const record = buildSeasonRecord({
       seasonId: league.currentSeasonKey,
@@ -159,7 +170,7 @@ export class LeagueFinaleQuery implements ILeagueFinaleQuery {
           .filter((m) => m.gold + m.silver + m.bronze > 0)
           .sort(byMedals),
       },
-      awards: computeFinaleAwards(record, accuracy),
+      awards: computeFinaleAwards(record, accuracy, seasonBetResults),
       viewerTeamId: teams.find((t) => t.memberIds.includes(input.actorUserId))?.teamId ?? null,
     };
   }

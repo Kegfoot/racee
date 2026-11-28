@@ -26,6 +26,7 @@ export default function AdminRacesPage() {
     }),
   );
 
+  const seasonsQuery = useQuery(orpc.motorsports.seasons.queryOptions({ input: { motorsportId: motorsportId ?? "" }, enabled: !!motorsportId }));
   const racers = racersQuery.data ?? [];
   const races = racesQuery.data ?? [];
 
@@ -74,6 +75,7 @@ export default function AdminRacesPage() {
           motorsportId={motorsportId}
           races={races}
           racers={racers}
+          seasons={seasonsQuery.data?.seasons ?? []}
           onError={setError}
         />
       )}

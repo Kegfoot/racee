@@ -1,3 +1,4 @@
+import { gradeSeasonProps } from "@/server/services/season-props";
 import { type PropName } from "@/lib/schemas";
 import type { Race } from "@/server/domain/race";
 import type { RacePredictionBook } from "@/server/domain/race-prediction-book";
@@ -7,6 +8,8 @@ import type {
   IRacerRepository,
   IRaceRepository,
   IRacePredictionBookRepository,
+  ISeasonPropsRepository,
+  ISeasonQuestionLibraryRepository,
 } from "@/server/repositories";
 import type {
   IUserProfileStatsQuery,
@@ -40,6 +43,8 @@ export class UserProfileStatsQuery implements IUserProfileStatsQuery {
     private readonly racers: IRacerRepository,
     private readonly races: IRaceRepository,
     private readonly books: IRacePredictionBookRepository,
+    private readonly seasonProps: ISeasonPropsRepository,
+    private readonly libraries: ISeasonQuestionLibraryRepository,
   ) {}
 
   async execute(userId: string, leagueId?: string | null, viewerId?: string): Promise<UserProfileStatsResult> {
@@ -239,6 +244,27 @@ export class UserProfileStatsQuery implements IUserProfileStatsQuery {
       if (allRacersById[id]) racersById[id] = allRacersById[id];
     }
 
+    // Season-long prop accuracy: your own graded picks only, never anyone else's.
+    let seasonBets: UserProfileStatsResult["seasonBets"] = null;
+    if (!viewerId || viewerId === userId) {
+      let answered = 0;
+      let correct = 0;
+      for (const league of leagues) {
+        const [props, library] = await Promise.all([
+          this.seasonProps.find(league.leagueId, league.seasonKey),
+          this.libraries.findByMotorsport(league.motorsportId),
+        ]);
+        if (!props || !props.enabled) continue;
+        const mine = gradeSeasonProps(props, library.questions).players.get(userId);
+        for (const verdict of Object.values(mine?.byQuestion ?? {})) {
+          if (verdict === null) continue;
+          answered += 1;
+          if (verdict) correct += 1;
+        }
+      }
+      if (answered > 0) seasonBets = { answered, correct, accuracy: correct / answered };
+    }
+
     return {
       player: { userId: user.userId, name: user.name, avatarUrl: null },
       summary: {
@@ -247,6 +273,7 @@ export class UserProfileStatsQuery implements IUserProfileStatsQuery {
         totalPropsAnswered,
       },
       propAccuracy,
+      seasonBets,
       trendLine,
       pickFeed,
       racersById,
@@ -259,6 +286,7 @@ function emptyResult(userId: string): UserProfileStatsResult {
     player: { userId, name: "Unknown", avatarUrl: null },
     summary: { overallPropAccuracy: 0, totalRacesPredicted: 0, totalPropsAnswered: 0 },
     propAccuracy: [],
+    seasonBets: null,
     trendLine: [],
     pickFeed: [],
     racersById: {},

@@ -9,6 +9,7 @@ import type {
 } from "@/server/repositories";
 import { NotFoundError } from "@/server/domain/errors";
 import { orderSeasonRaces } from "@/lib/race-order";
+import { activeDrivers } from "@/server/services/active-drivers";
 import { centralToday } from "@/server/services/central-day";
 import { loadFinaleGate } from "@/server/queries/shared/finale-gate";
 import { SeasonProps } from "@/server/domain/season-props";
@@ -52,7 +53,10 @@ export class SeasonPropsViewQuery implements ISeasonPropsViewQuery {
     const racesLeft = races.filter((r) => r.keySetAt === null && !r.cancelled).length;
     const revealed = pointsRevealed(props, { seasonEnded, racesLeft });
 
-    const grid = racers.filter((r) => r.motorsportId === league.motorsportId);
+    // Only this season's active drivers are offered in picks (saved picks and answers are never filtered).
+    const calendar = await this.calendars.findByMotorsport(league.motorsportId);
+    const season = league.motorsportSeasonId ? calendar.find(league.motorsportSeasonId) : null;
+    const grid = activeDrivers(racers, league.motorsportId, season);
     const grade = gradeSeasonProps(props, library.questions);
 
     const people = [...new Set([...league.memberIds, ...Object.keys(props.picks)])];

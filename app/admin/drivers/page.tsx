@@ -8,6 +8,7 @@ import { PageShell } from "@/components/ui/page-shell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { QueryLoading, QueryError } from "@/components/ui/query-state";
+import { ActiveDriversCard } from "./ActiveDriversCard";
 import { DriversSection } from "./DriversSection";
 import { OverhaulNotice } from "@/components/ui/overhaul-notice";
 
@@ -40,7 +41,10 @@ export default function AdminDriversPage() {
       ) : motorsportsQuery.isError ? (
         <QueryError error={motorsportsQuery.error} onRetry={() => motorsportsQuery.refetch()} />
       ) : (
-        <DriversSection racers={racersQuery.data} motorsportId={motorsportId} onError={setError} />
+        <div className="space-y-4">
+          {motorsportId && <ActiveDriversCard racers={racersQuery.data} motorsportId={motorsportId} onError={setError} />}
+          <DriversSection racers={racersQuery.data} motorsportId={motorsportId} onError={setError} />
+        </div>
       )}
     </PageShell>
   );

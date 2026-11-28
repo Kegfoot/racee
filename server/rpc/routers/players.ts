@@ -6,6 +6,8 @@ import { BlobLeagueRepository } from "@/server/repositories/league/BlobLeagueRep
 import { BlobRacerRepository } from "@/server/repositories/racer/BlobRacerRepository";
 import { BlobRaceRepository } from "@/server/repositories/race/BlobRaceRepository";
 import { BlobRacePredictionBookRepository } from "@/server/repositories/race-prediction-book/BlobRacePredictionBookRepository";
+import { BlobSeasonPropsRepository } from "@/server/repositories/season-props/BlobSeasonPropsRepository";
+import { BlobSeasonQuestionLibraryRepository } from "@/server/repositories/season-question-library/BlobSeasonQuestionLibraryRepository";
 import { UserProfileStatsQuery } from "@/server/queries/user-profile-stats/UserProfileStatsQuery";
 
 const userRepo = new PrismaUserRepository();
@@ -13,7 +15,7 @@ const leagueRepo = new BlobLeagueRepository();
 const racerRepo = new BlobRacerRepository();
 const raceRepo = new BlobRaceRepository();
 const bookRepo = new BlobRacePredictionBookRepository();
-const userProfileStatsQuery = new UserProfileStatsQuery(userRepo, leagueRepo, racerRepo, raceRepo, bookRepo);
+const userProfileStatsQuery = new UserProfileStatsQuery(userRepo, leagueRepo, racerRepo, raceRepo, bookRepo, new BlobSeasonPropsRepository(), new BlobSeasonQuestionLibraryRepository());
 
 // Same client-facing racer shape as server/rpc/routers/predictions.ts's
 // RacerDTOSchema — IUserProfileStatsQuery.ts's RacerDTO never carries
@@ -69,6 +71,7 @@ const UserProfileStatsResultSchema = z.object({
   player: PlayerIdentitySchema,
   summary: PlayerSummarySchema,
   propAccuracy: z.array(PropAccuracySchema),
+  seasonBets: z.object({ answered: z.number(), correct: z.number(), accuracy: z.number() }).nullable(),
   trendLine: z.array(TrendPointSchema),
   pickFeed: z.array(RacePickEntrySchema),
   racersById: z.record(z.string(), RacerDTOSchema),
