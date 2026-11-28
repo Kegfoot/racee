@@ -102,7 +102,7 @@ export function planPicksImport(args: {
         else problems.push(`"${q.prompt}": "${value}" isn't a number`);
         continue;
       }
-      const choices = q.kind === "driver" ? grid.drivers : q.kind === "team" ? grid.teams : q.options;
+      const choices = [...new Set(q.kind === "driver" ? grid.drivers : q.kind === "team" ? grid.teams : q.options)];
       const hit = findLoose(choices, value, (c) => c);
       if (hit) clean[q.questionId] = hit;
       else problems.push(`"${q.prompt}": "${value}" isn't one of the choices (${q.kind === "choice" ? "this question's own list" : q.kind === "driver" ? "this league's driver list" : "this league's team list"}: ${choices.join(", ") || "empty"})`);

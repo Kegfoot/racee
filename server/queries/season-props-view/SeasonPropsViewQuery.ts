@@ -102,7 +102,7 @@ export class SeasonPropsViewQuery implements ISeasonPropsViewQuery {
       questions: canManage || visible ? questions : [],
       latePickUserIds: [...props.latePickUserIds],
       grid: {
-        drivers: grid.map((r) => r.name).sort((a, b) => a.localeCompare(b)),
+        drivers: [...new Set(grid.map((r) => r.name))].sort((a, b) => a.localeCompare(b)),
         teams: [...new Set(grid.map((r) => r.constructorName))].sort((a, b) => a.localeCompare(b)),
       },
       myPicks: props.picks[actorUserId] ? { ...props.picks[actorUserId] } : {},
