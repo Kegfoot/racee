@@ -14,7 +14,7 @@ export class SeasonQuestionLibraryQuery implements ISeasonQuestionLibraryQuery {
     return {
       questions: [...library.questions],
       grid: {
-        drivers: grid.map((r) => r.name).sort((a, b) => a.localeCompare(b)),
+        drivers: [...new Set(grid.map((r) => r.name))].sort((a, b) => a.localeCompare(b)),
         teams: [...new Set(grid.map((r) => r.constructorName))].sort((a, b) => a.localeCompare(b)),
       },
     };
