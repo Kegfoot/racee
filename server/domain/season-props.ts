@@ -16,6 +16,10 @@ export const SeasonQuestionSchema = z.object({
   /** Set when the question came from the admins' library — its correct answer is then entered once by an admin. */
   libraryQuestionId: z.string().uuid().nullable().default(null),
   prompt: z.string().trim().min(1).max(200),
+  /** What exactly is being bet on, shown under the question. */
+  description: z.string().trim().max(500).default(""),
+  /** A picture for the question: the served path of an uploaded image. */
+  imageUrl: z.string().regex(/^\/api\/season-question-image\/[\w-]+\/[\w-]+\?v=\d+$/).nullable().default(null),
   kind: QuestionKindSchema,
   /** For "choice" questions (driver / team questions list the grid instead). */
   options: z.array(z.string().trim().min(1).max(60)).max(30).default([]),

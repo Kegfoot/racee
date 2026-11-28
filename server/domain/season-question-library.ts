@@ -12,6 +12,10 @@ export const LibraryQuestionSchema = z.object({
   /** The admin season this question is for (null = any season). */
   motorsportSeasonId: z.string().uuid().nullable().default(null),
   prompt: z.string().trim().min(1).max(200),
+  /** What exactly is being bet on, shown under the question. */
+  description: z.string().trim().max(500).default(""),
+  /** A picture for the question: the served path of an uploaded image. */
+  imageUrl: z.string().regex(/^\/api\/season-question-image\/[\w-]+\/[\w-]+\?v=\d+$/).nullable().default(null),
   kind: QuestionKindSchema,
   options: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
   /** The correct answer(s); several when there's a tie. Empty = not answered yet. */

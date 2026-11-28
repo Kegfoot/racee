@@ -11,6 +11,7 @@ import { useLeague } from "@/app/context/LeagueContext";
 import { orpc } from "@/lib/orpc/client";
 import { PROP_META } from "@/lib/props";
 import { type League, type PropName } from "@/lib/schemas";
+import { SeasonBetsRules } from "@/components/season-props/SeasonBetsRules";
 
 function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"];
@@ -109,6 +110,11 @@ function RulesCard({ league }: { league: League }) {
               </div>
             </>
           )}
+        </div>
+
+        <div className="space-y-1">
+          <SectionTitle>Season-Long Prop Bets</SectionTitle>
+          <SeasonBetsRules leagueId={league.id} />
         </div>
       </CardContent>
     </Card>

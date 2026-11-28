@@ -6,7 +6,7 @@ export const BETS_COLLAPSED_WIDTH = 28;
 export const COL_WIDTHS = {
   pos:   60,
   name:  144,
-  bets:  72,
+  bets:  96,
   total: 64,
 } as const;
 

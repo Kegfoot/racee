@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { QueryError, QueryLoading } from "@/components/ui/query-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { QuestionDetailsEditor, QuestionHeading } from "@/components/season-props/QuestionDetails";
 import { ImportPicksCard } from "./ImportPicksCard";
 import { AnswerEditor, AnswerStatusControl, KIND_LABEL, PickInput, parseOptions, type QuestionKind } from "@/components/season-props/SeasonPropInputs";
 
@@ -22,6 +23,8 @@ type Question = {
   questionId: string;
   libraryQuestionId: string | null;
   prompt: string;
+  description: string;
+  imageUrl: string | null;
   kind: QuestionKind;
   options: string[];
   numberMode: "exact" | "closest";
@@ -117,7 +120,7 @@ function Editor({ leagueId, data }: { leagueId: string; data: ViewData }) {
     dirty();
     setQuestions((qs) => [
       ...qs,
-      { questionId: crypto.randomUUID(), libraryQuestionId: null, prompt: "", kind: "choice", options: [], numberMode: "exact", scoring: "scale", flatDriverPoints: 0, flatTeamPoints: 0, answers: [], voided: false, answerStatus: "final", answerUpdatedAt: null },
+      { questionId: crypto.randomUUID(), libraryQuestionId: null, prompt: "", description: "", imageUrl: null, kind: "choice", options: [], numberMode: "exact", scoring: "scale", flatDriverPoints: 0, flatTeamPoints: 0, answers: [], voided: false, answerStatus: "final", answerUpdatedAt: null },
     ]);
   };
   const addFromLibrary = (libraryId: string) => {
@@ -126,7 +129,7 @@ function Editor({ leagueId, data }: { leagueId: string; data: ViewData }) {
     dirty();
     setQuestions((qs) => [
       ...qs,
-      { questionId: crypto.randomUUID(), libraryQuestionId: lq.questionId, prompt: lq.prompt, kind: lq.kind, options: lq.options, numberMode: "exact", scoring: "scale", flatDriverPoints: 0, flatTeamPoints: 0, answers: [], voided: false, answerStatus: "final", answerUpdatedAt: null },
+      { questionId: crypto.randomUUID(), libraryQuestionId: lq.questionId, prompt: lq.prompt, description: lq.description, imageUrl: lq.imageUrl, kind: lq.kind, options: lq.options, numberMode: "exact", scoring: "scale", flatDriverPoints: 0, flatTeamPoints: 0, answers: [], voided: false, answerStatus: "final", answerUpdatedAt: null },
     ]);
   };
   const available = data.library.filter((l) => !questions.some((q) => q.libraryQuestionId === l.questionId));
@@ -205,7 +208,7 @@ function Editor({ leagueId, data }: { leagueId: string; data: ViewData }) {
             <div key={q.questionId} className="space-y-3 rounded-sm border border-border p-3">
               <div className="flex gap-2">
                 {q.libraryQuestionId ? (
-                  <p className="flex-1 text-sm font-semibold">{q.prompt}</p>
+                  <div className="flex-1"><QuestionHeading prompt={q.prompt} description={q.description} imageUrl={q.imageUrl} /></div>
                 ) : (
                   <Input value={q.prompt} maxLength={200} placeholder="Your question" onChange={(e) => edit(q.questionId, { prompt: e.target.value })} />
                 )}
@@ -218,6 +221,16 @@ function Editor({ leagueId, data }: { leagueId: string; data: ViewData }) {
                   <Trash2Icon className="size-3.5" />
                 </Button>
               </div>
+
+              {!q.libraryQuestionId && (
+                <QuestionDetailsEditor
+                  questionId={q.questionId}
+                  leagueId={leagueId}
+                  description={q.description}
+                  imageUrl={q.imageUrl}
+                  onChange={(patch) => edit(q.questionId, patch)}
+                />
+              )}
 
               {q.libraryQuestionId ? (
                 <p className="text-[11px] text-muted-foreground">

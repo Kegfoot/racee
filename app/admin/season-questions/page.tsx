@@ -14,12 +14,15 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
 import { QueryError, QueryLoading } from "@/components/ui/query-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { QuestionDetailsEditor } from "@/components/season-props/QuestionDetails";
 import { AnswerEditor, AnswerStatusControl, KIND_LABEL, parseOptions, type QuestionKind } from "@/components/season-props/SeasonPropInputs";
 
 type LibraryQuestion = {
   questionId: string;
   motorsportSeasonId: string | null;
   prompt: string;
+  description: string;
+  imageUrl: string | null;
   kind: QuestionKind;
   options: string[];
   answers: string[];
@@ -78,7 +81,7 @@ export default function AdminSeasonQuestionsPage() {
     setSaved(false);
     setDraft([
       ...questions,
-      { questionId: crypto.randomUUID(), motorsportSeasonId: seasons[seasons.length - 1]?.seasonId ?? null, prompt: "", kind: "choice", options: [], answers: [], voided: false, answerStatus: "final", answerUpdatedAt: null },
+      { questionId: crypto.randomUUID(), motorsportSeasonId: seasons[seasons.length - 1]?.seasonId ?? null, prompt: "", description: "", imageUrl: null, kind: "choice", options: [], answers: [], voided: false, answerStatus: "final", answerUpdatedAt: null },
     ]);
   };
   const remove = (id: string) => {
@@ -145,6 +148,12 @@ export default function AdminSeasonQuestionsPage() {
                     <Trash2Icon className="size-3.5" />
                   </Button>
                 </div>
+                <QuestionDetailsEditor
+                  questionId={q.questionId}
+                  description={q.description}
+                  imageUrl={q.imageUrl}
+                  onChange={(patch) => edit(q.questionId, patch)}
+                />
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <Select
                     value={q.kind}

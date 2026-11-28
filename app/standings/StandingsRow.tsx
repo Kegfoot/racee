@@ -103,7 +103,7 @@ export function StandingsRow({ rank, row, races, leaderTotal, stageLastRaceIds, 
       {bets && (
         <StickyCell col="bets" bets={bets.open ? "open" : "collapsed"} className="text-right">
           {bets.open && (
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="font-mono text-xs tabular-nums">
               {bets.hidden ? "—" : (row.seasonBonus ?? 0) > 0 ? `+${formatPoints(row.seasonBonus ?? 0)}` : "0"}
             </span>
           )}

@@ -34,6 +34,10 @@ export function teamLogoPath(leagueId: string, teamId: string) {
   return `team-logos/${leagueId}/${teamId}.img`;
 }
 
+export function seasonQuestionImagePath(scope: string, questionId: string) {
+  return `season-question-images/${scope}/${questionId}.img`;
+}
+
 export const PHOTO_REPORTS_PATH = "moderation/photo-reports.json";
 export const USER_MODERATION_PATH = "moderation/users.json";
 

@@ -24,13 +24,13 @@ type StandingsTableProps = {
 type SortProps = { sortDir?: SortDir | null; onSort?: () => void };
 
 /** Header text as a tap-to-sort button, with the sort arrow when active. */
-function SortButton({ label, tooltip, sortDir, onSort, underlineClass }: SortProps & { label: string; tooltip?: string; underlineClass: string }) {
+function SortButton({ label, tooltip, sortDir, onSort, underlineClass, stack }: SortProps & { label: string; tooltip?: string; underlineClass: string; stack?: boolean }) {
   return (
     <button
       type="button"
       onClick={onSort}
       disabled={!onSort}
-      className={cn("whitespace-nowrap hover:text-foreground disabled:cursor-default", sortDir && "text-foreground")}
+      className={cn(stack ? "text-right leading-tight" : "whitespace-nowrap", "hover:text-foreground disabled:cursor-default", sortDir && "text-foreground")}
     >
       {tooltip ? <span className={cn("border-b border-dashed", underlineClass)}>{label}</span> : label}
       <SortArrow dir={sortDir} />
@@ -163,7 +163,8 @@ export function StandingsTable({ rows, races, nameHeader, stages, showSummary = 
                 <span className="flex items-center justify-end gap-0.5">
                   {betsOpen && (
                     <SortButton
-                      label="Bets"
+                      label="Season-long prop bets"
+                      stack
                       tooltip={seasonBets.hidden ? "season-long bet points: hidden until the commissioner's reveal" : "season-long bet points, added once (not every week)"}
                       sortDir={sortDirFor("bets")}
                       onSort={() => toggleSort("bets")}

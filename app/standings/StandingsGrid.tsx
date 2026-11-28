@@ -135,7 +135,7 @@ export function StandingsGrid({ league, races, usersById, teams, driverRows, con
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {t === "bets" ? "season bets" : t}
+            {t === "bets" ? "season-long prop bets" : t}
           </button>
         ))}
 

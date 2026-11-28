@@ -13,7 +13,7 @@ import { centralToday } from "@/server/services/central-day";
 import { loadFinaleGate } from "@/server/queries/shared/finale-gate";
 import { SeasonProps } from "@/server/domain/season-props";
 import { assertLeagueMember, isLeagueCommissioner } from "@/server/roles/league";
-import { gradeSeasonProps, pointsRevealed, resolveAnswer } from "@/server/services/season-props";
+import { gradeSeasonProps, pointsRevealed, resolveAnswer, scalePoints } from "@/server/services/season-props";
 import type { ISeasonPropsViewQuery, SeasonPropsViewResult } from "./ISeasonPropsViewQuery";
 
 /**
@@ -110,6 +110,22 @@ export class SeasonPropsViewQuery implements ISeasonPropsViewQuery {
       myByQuestion: mine ? { ...mine.byQuestion } : {},
       myPoints: revealed && mine ? { driverPoints: mine.driverPoints, teamPoints: mine.teamPoints } : null,
       revealAfterRace,
+      // What each right answer of yours is worth (scaled questions add up to the scale's total in question order).
+      myQuestionPoints: (() => {
+        const out: Record<string, { driverPoints: number; teamPoints: number }> = {};
+        let rights = 0;
+        for (const pq of props.questions) {
+          if (mine?.byQuestion[pq.questionId] !== true) continue;
+          if (pq.scoring === "flat") out[pq.questionId] = { driverPoints: pq.flatDriverPoints, teamPoints: pq.flatTeamPoints };
+          else {
+            const before = scalePoints(props.scale, rights);
+            rights += 1;
+            const after = scalePoints(props.scale, rights);
+            out[pq.questionId] = { driverPoints: after.driverPoints - before.driverPoints, teamPoints: after.teamPoints - before.teamPoints };
+          }
+        }
+        return out;
+      })(),
       // Other players' picks stay private. Only the commissioner sees them.
       everyone:
         canManage && visible

@@ -1,4 +1,6 @@
+import { ORPCError } from "@orpc/server";
 import { z } from "zod";
+import { BlobUserModerationRepository } from "@/server/repositories/moderation/BlobModerationRepository";
 import { adminOnly, authed } from "@/server/rpc/procedures";
 import { QuestionKindSchema, ScaleStepSchema, SeasonQuestionSchema } from "@/server/domain/season-props";
 import { LibraryQuestionSchema } from "@/server/domain/season-question-library";
@@ -9,6 +11,8 @@ import { BlobNotificationRepository } from "@/server/repositories/notification/B
 import { LeagueFinaleQuery } from "@/server/queries/league-finale/LeagueFinaleQuery";
 import { ReleaseFinaleCommand } from "@/server/commands/release-finale/ReleaseFinaleCommand";
 import { CommissionerSetSeasonPicksCommand } from "@/server/commands/commissioner-set-season-picks/CommissionerSetSeasonPicksCommand";
+import { SetSeasonQuestionImageCommand } from "@/server/commands/set-season-question-image/SetSeasonQuestionImageCommand";
+import { BlobSeasonQuestionImageRepository } from "@/server/repositories/season-question-image/BlobSeasonQuestionImageRepository";
 import { ImportSeasonPicksCommand } from "@/server/commands/import-season-picks/ImportSeasonPicksCommand";
 import { SetSeasonPointsReleasedCommand } from "@/server/commands/set-season-points-released/SetSeasonPointsReleasedCommand";
 import { SetLateSeasonPickerCommand } from "@/server/commands/set-late-season-picker/SetLateSeasonPickerCommand";
@@ -45,6 +49,8 @@ const releaseFinaleCommand = new ReleaseFinaleCommand(leagueRepo, raceRepo, prop
 const adminReleaseCommand = new AdminReleaseFinaleCommand(calendarRepo, raceRepo, leagueRepo, propsRepo, notificationRepo);
 const adminOverviewQuery = new AdminFinaleOverviewQuery(calendarRepo, raceRepo, leagueRepo, propsRepo, libraryRepo);
 const setPlayerPicksCommand = new CommissionerSetSeasonPicksCommand(leagueRepo, propsRepo, userRepo, notificationRepo);
+const moderationRepo = new BlobUserModerationRepository();
+const questionImageCommand = new SetSeasonQuestionImageCommand(leagueRepo, new BlobSeasonQuestionImageRepository(), moderationRepo);
 const importPicksCommand = new ImportSeasonPicksCommand(leagueRepo, propsRepo, userRepo, racerRepo, notificationRepo);
 const pointsReleasedCommand = new SetSeasonPointsReleasedCommand(leagueRepo, propsRepo);
 const lateSeasonPickerCommand = new SetLateSeasonPickerCommand(leagueRepo, propsRepo);
@@ -93,6 +99,7 @@ const ViewSchema = z.object({
   grid: GridSchema,
   myPicks: z.record(z.string(), z.string()),
   myByQuestion: z.record(z.string(), z.boolean().nullable()),
+  myQuestionPoints: z.record(z.string(), z.object({ driverPoints: z.number(), teamPoints: z.number() })),
   myPoints: z.object({ driverPoints: z.number(), teamPoints: z.number() }).nullable(),
   revealAfterRace: z.string().nullable(),
   everyone: z
@@ -185,6 +192,21 @@ export const seasonPropsRouter = {
     .handler(async ({ context, input }) => {
       await setPlayerPicksCommand.execute({ actorUserId: context.session.user.id, ...input });
       return { ok: true as const };
+    }),
+
+  /** Uploads a question's picture: a commissioner for their league's own question, or (no league given) an admin for the library. */
+  uploadQuestionImage: authed
+    .input(z.object({ leagueId: z.string().uuid().optional(), questionId: z.string().uuid(), dataUrl: z.string().max(600_000) }))
+    .output(z.object({ url: z.string() }))
+    .handler(async ({ context, input }) => {
+      if (!input.leagueId && !context.session.user.isAdmin) throw new ORPCError("FORBIDDEN", { message: "Admin access required." });
+      return questionImageCommand.execute({
+        actorUserId: context.session.user.id,
+        asAdmin: !input.leagueId,
+        leagueId: input.leagueId ?? null,
+        questionId: input.questionId,
+        dataUrl: input.dataUrl,
+      });
     }),
 
   /** Commissioner: loads many players' season picks from a spreadsheet (check first, then save). */

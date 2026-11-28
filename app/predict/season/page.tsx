@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { QueryError, QueryLoading } from "@/components/ui/query-state";
+import { QuestionHeading } from "@/components/season-props/QuestionDetails";
+import { SeasonBetsRules } from "@/components/season-props/SeasonBetsRules";
 import { PickInput, KIND_LABEL, shortDay, type QuestionKind } from "@/components/season-props/SeasonPropInputs";
 
 function errorMessage(e: unknown, fallback: string) {
@@ -94,6 +96,13 @@ function PickForm({ leagueId, data }: { leagueId: string; data: ViewData }) {
         )}
       </div>
 
+      <Card>
+        <CardContent className="space-y-2 pt-6">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">What these are worth</p>
+          <SeasonBetsRules leagueId={leagueId} showQuestions={false} />
+        </CardContent>
+      </Card>
+
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
@@ -104,7 +113,7 @@ function PickForm({ leagueId, data }: { leagueId: string; data: ViewData }) {
         {data.questions.map((q) => (
           <Card key={q.questionId}>
             <CardContent className="space-y-2 pt-6">
-              <p className="text-sm font-semibold">{q.prompt}</p>
+              <QuestionHeading prompt={q.prompt} description={q.description} imageUrl={q.imageUrl} />
               <p className="text-[11px] text-muted-foreground">
                 {KIND_LABEL[q.kind as QuestionKind]}
                 {q.kind === "number" && (q.numberMode === "closest" ? " · closest guess wins" : " · must be exact")}

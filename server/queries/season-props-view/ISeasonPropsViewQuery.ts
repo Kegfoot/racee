@@ -50,6 +50,8 @@ export type SeasonPropsViewResult = {
   /** Your own picks marked right (true), wrong (false) or not graded yet (null), by question. */
   myByQuestion: Record<string, boolean | null>;
   /** Your bonus points once they count in the standings, else null. */
+  /** Points each of your right answers is worth. */
+  myQuestionPoints: Record<string, { driverPoints: number; teamPoints: number }>;
   myPoints: { driverPoints: number; teamPoints: number } | null;
   /** Races-left mode, before the points count: the race after which they start counting. */
   revealAfterRace: string | null;
